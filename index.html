@@ -126,6 +126,68 @@
   }
   .credit a{color:#8b8b99;text-decoration:none;border-bottom:1px dotted rgba(255,255,255,.16)}
 
+  /* ---------- chat ---------- */
+  .chatbar{display:flex;gap:8px;width:100%;min-width:0;margin-top:3px}
+  #chat-input{
+    flex:1 1 auto;min-width:0;height:36px;padding:0 14px;
+    font:inherit;font-size:13px;color:var(--fg);
+    background:rgba(255,255,255,.055);border:1px solid var(--line);
+    border-radius:999px;outline:none;
+    transition:border-color .18s,background .18s,opacity .18s;
+    -webkit-appearance:none;appearance:none;
+  }
+  #chat-input::placeholder{color:var(--dim)}
+  #chat-input:focus{border-color:rgba(167,139,250,.62);background:rgba(255,255,255,.085)}
+  #chat-input:disabled{opacity:.55;cursor:not-allowed}
+  .send{
+    flex:none;height:36px;padding:0 18px;font-size:13px;font-weight:650;
+    color:#0b0b10;border-color:transparent;
+    background:linear-gradient(135deg,rgba(167,139,250,.95),rgba(56,189,248,.85));
+  }
+  .send:hover{color:#0b0b10;filter:brightness(1.08)}
+  .send:disabled{opacity:.42;cursor:not-allowed;filter:none}
+  .ai-status{
+    display:flex;align-items:center;gap:8px;width:100%;min-width:0;
+    font-size:10.5px;line-height:1.4;color:var(--dim);letter-spacing:.02em;
+  }
+  #ai-status-text{flex:1 1 auto;min-width:0}
+  .ai-status .mini-bar{
+    flex:0 0 84px;height:2px;border-radius:99px;
+    background:rgba(255,255,255,.08);overflow:hidden;display:none;
+  }
+  .ai-status.loading .mini-bar{display:block}
+  .ai-status .mini-bar i{
+    display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,var(--accent),var(--accent-2));
+    transition:width .25s ease;
+  }
+  .ai-status.error{color:#fca5a5}
+  .ai-status.ready{color:#86efac}
+
+  #bubble{
+    position:fixed;left:0;top:0;z-index:7;max-width:min(300px,72vw);
+    padding:11px 15px;border-radius:16px;
+    background:rgba(18,18,24,.8);border:1px solid var(--line-strong);
+    backdrop-filter:blur(16px) saturate(140%);
+    -webkit-backdrop-filter:blur(16px) saturate(140%);
+    box-shadow:0 18px 45px -18px rgba(0,0,0,.9), inset 0 1px 0 rgba(255,255,255,.07);
+    font-size:13px;line-height:1.55;color:#ececf1;
+    opacity:0;visibility:hidden;transform:translateY(6px) scale(.98);
+    transition:opacity .22s,transform .22s,visibility .22s;
+    pointer-events:none;white-space:pre-wrap;word-break:break-word;
+  }
+  #bubble.show{opacity:1;visibility:visible;transform:none}
+  #bubble.thinking{color:var(--muted)}
+  #bubble .dots{display:none;gap:3px;align-items:center;margin-left:3px;vertical-align:-2px}
+  #bubble.thinking .dots{display:inline-flex}
+  #bubble .dots i{
+    width:5px;height:5px;border-radius:50%;background:var(--accent);
+    animation:blink 1.2s ease-in-out infinite;
+  }
+  #bubble .dots i:nth-child(2){animation-delay:.16s}
+  #bubble .dots i:nth-child(3){animation-delay:.32s}
+  @keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+
   /* ---------- toast ---------- */
   #toast{
     position:fixed;left:50%;top:calc(78px + env(safe-area-inset-top));z-index:8;
@@ -188,10 +250,14 @@
     .chip{height:30px;padding:0 11px;font-size:12px}
     .num{width:30px;height:30px;font-size:12px}
     .credit{font-size:10px}
+    .chatbar{gap:6px}
+    #chat-input{height:34px;padding:0 12px}
+    .send{height:34px;padding:0 15px;font-size:12.5px}
+    #bubble{max-width:min(280px,78vw);font-size:12.5px;padding:10px 13px}
     #toast{top:calc(104px + env(safe-area-inset-top))}
   }
   @media (prefers-reduced-motion:reduce){
-    .dot,.spinner,.bar i{animation:none}
+    .dot,.spinner,.bar i,#bubble .dots i{animation:none}
   }
 </style>
 </head>
@@ -214,6 +280,10 @@
 
   <div id="toast" role="status" aria-live="polite"></div>
 
+  <div id="bubble" role="log" aria-live="polite" aria-atomic="true">
+    <span id="bubble-text"></span><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+  </div>
+
   <footer class="dock" id="dock">
     <div class="groups">
       <div class="group" role="group" aria-label="表情">
@@ -230,6 +300,14 @@
         <button class="chip" data-motion="flick_head" data-name="撥頭">撥頭</button>
         <button class="chip" id="random">隨機動作</button>
       </div>
+    </div>
+    <div class="chatbar">
+      <input id="chat-input" type="text" placeholder="同 shizuku 傾偈…" autocomplete="off" enterkeyhint="send" aria-label="輸入訊息" maxlength="300" disabled>
+      <button class="send" id="chat-send" type="button" disabled>發送</button>
+    </div>
+    <div class="ai-status" id="ai-status" role="status" aria-live="polite">
+      <span id="ai-status-text">AI 模型：準備中…</span>
+      <span class="mini-bar" aria-hidden="true"><i id="ai-bar"></i></span>
     </div>
     <p class="credit">模型來源：<a href="https://www.npmjs.com/package/live2d-widget-model-shizuku" target="_blank" rel="noopener">live2d-widget-model-shizuku</a> · Live2D Cubism 2</p>
   </footer>
@@ -274,6 +352,14 @@
   };
   const EXPR_LABEL = { f01: '表情 1', f02: '表情 2', f03: '表情 3', f04: '表情 4' };
 
+  const WEBLLM_URL = 'https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.89/+esm';
+  const AI_MODEL = 'Qwen2.5-1.5B-Instruct-q4f16_1-MLC';
+  const SYSTEM_PROMPT =
+    '你係 shizuku，一個友善、開朗、有少少怕醜嘅同班同學。' +
+    '請一律用繁體中文（香港用字）回覆，語氣自然、簡短生動，每次 1 至 3 句。' +
+    '絕對唔可以用簡體字。可以關心對方、講吓校園生活，但唔好假裝知道未發生嘅事；' +
+    '唔清楚就輕鬆帶過，唔好長篇大論。';
+
   const $ = (sel) => document.querySelector(sel);
   const canvas = $('#stage');
   const loadingEl = $('#loading');
@@ -281,6 +367,13 @@
   const errorMsgEl = $('#error-msg');
   const errorDetailEl = $('#error-detail');
   const toastEl = $('#toast');
+  const bubbleEl = $('#bubble');
+  const bubbleTextEl = $('#bubble-text');
+  const chatInput = $('#chat-input');
+  const chatSend = $('#chat-send');
+  const aiStatusEl = $('#ai-status');
+  const aiStatusTextEl = $('#ai-status-text');
+  const aiBarEl = $('#ai-bar');
 
   let app = null;
   let model = null;
@@ -292,6 +385,10 @@
   const drag = { active: false, sx: 0, sy: 0, ox: 0, oy: 0, moved: 0, id: null };
   let toastTimer = 0;
   let resizeTimer = 0;
+  let bubbleFrame = 0;
+
+  const ai = { engine: null, ready: false, loading: false, failed: false, unsupported: false };
+  const chat = { busy: false, history: [], hideTimer: 0, idleTimer: 0 };
 
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -300,6 +397,247 @@
     toastEl.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove('show'), 1500);
+  }
+
+  /* ---------------- chat ---------------- */
+
+  function aiSetStatus(text, progress, showBar, state) {
+    aiStatusTextEl.textContent = text;
+    aiStatusEl.classList.toggle('loading', !!showBar);
+    aiStatusEl.classList.toggle('error', state === 'error');
+    aiStatusEl.classList.toggle('ready', state === 'ready');
+    if (typeof progress === 'number') {
+      aiBarEl.style.width = Math.round(clamp(progress, 0, 1) * 100) + '%';
+    }
+  }
+
+  function setChatEnabled(on) {
+    chatInput.disabled = !on;
+    chatSend.disabled = !on;
+    if (on) chatInput.placeholder = '同 shizuku 傾偈…';
+  }
+
+  function aiFail(message, unsupported, err) {
+    if (err) console.warn('[shizuku] AI unavailable:', err);
+    aiSetStatus(message, 0, false, 'error');
+    chatInput.placeholder = unsupported ? '此瀏覽器未支援 WebGPU' : 'AI 暫時未能使用';
+    setChatEnabled(false);
+  }
+
+  async function initAI() {
+    if (ai.loading || ai.ready || ai.failed || ai.unsupported) return;
+    ai.loading = true;
+    aiSetStatus('AI 模型：檢查 WebGPU 支援…');
+
+    if (!navigator.gpu) {
+      ai.loading = false;
+      ai.unsupported = true;
+      aiFail('此瀏覽器未支援 WebGPU，暫時未能同 shizuku 傾偈。請用電腦版 Chrome / Edge 開啟。', true);
+      return;
+    }
+
+    try {
+      const adapter = await navigator.gpu.requestAdapter();
+      if (!adapter) throw new Error('no suitable GPU adapter');
+      if (!adapter.features || !adapter.features.has('shader-f16')) {
+        ai.loading = false;
+        ai.unsupported = true;
+        aiFail('此裝置嘅 WebGPU 未支援 shader-f16，暫時未能同 shizuku 傾偈。請用支援 WebGPU 嘅電腦版 Chrome / Edge 開啟。', true);
+        return;
+      }
+    } catch (err) {
+      ai.loading = false;
+      ai.unsupported = true;
+      aiFail('WebGPU 未能在這個裝置啟用。建議用電腦版 Chrome / Edge 開啟。', true, err);
+      return;
+    }
+
+    aiSetStatus('AI 模型：載入程式…', 0, true);
+    let webllm = null;
+    try {
+      webllm = await import(WEBLLM_URL);
+    } catch (err) {
+      ai.loading = false;
+      ai.failed = true;
+      aiFail('AI 程式載入失敗（CDN 連唔到），請檢查網絡後重試。', false, err);
+      return;
+    }
+
+    try {
+      ai.engine = await webllm.CreateMLCEngine(AI_MODEL, {
+        initProgressCallback: function (report) {
+          const p = clamp((report && report.progress) || 0, 0, 1);
+          const text = (report && report.text) || '';
+          const pct = Math.round(p * 100);
+          if (p >= 1) {
+            aiSetStatus('AI 模型：初始化中…', 1, true);
+            return;
+          }
+          const mb = text.match(/([\d.]+)\s*MB/i);
+          let stage = '下載';
+          if (/shader modules|initializ/i.test(text)) stage = '初始化 GPU';
+          else if (/from cache/i.test(text)) stage = '載入模型';
+          let msg = 'AI 模型：' + stage + ' ' + pct + '%';
+          if (mb) msg += ' · ' + Math.round(parseFloat(mb[1])) + ' MB';
+          aiSetStatus(msg, p, true);
+        }
+      });
+      ai.loading = false;
+      ai.ready = true;
+      aiSetStatus('AI 模型：已就緒（Qwen2.5 1.5B，喺你部機度跑）', 1, false, 'ready');
+      setChatEnabled(true);
+    } catch (err) {
+      ai.loading = false;
+      ai.failed = true;
+      aiFail('AI 模型載入失敗：' + ((err && err.message) || err), false, err);
+    }
+  }
+
+  function positionBubble() {
+    if (!bubbleEl.classList.contains('show')) return;
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const margin = 12;
+    const bw = bubbleEl.offsetWidth || 220;
+    const bh = bubbleEl.offsetHeight || 60;
+    let x = vw / 2 - bw / 2;
+    let y = 90;
+
+    if (model && ready) {
+      const r = screenRect();
+      if (vw < 720) {
+        const hud = document.querySelector('.hud').getBoundingClientRect();
+        x = clamp((r.left + r.right) / 2 - bw / 2, margin, vw - bw - margin);
+        y = r.top - bh - 12;
+        const minY = hud.bottom + 8;
+        if (y < minY) y = Math.min(minY, r.top + 12);
+      } else {
+        const rightRoom = vw - r.right;
+        const leftRoom = r.left;
+        if (rightRoom >= bw + margin + 16) {
+          x = r.right + 14;
+        } else if (leftRoom >= bw + margin + 16) {
+          x = r.left - bw - 14;
+        } else {
+          x = clamp((r.left + r.right) / 2 - bw / 2, margin, vw - bw - margin);
+        }
+        y = r.top + (r.bottom - r.top) * 0.05;
+      }
+    }
+
+    bubbleEl.style.left = Math.round(clamp(x, margin, Math.max(margin, vw - bw - margin))) + 'px';
+    bubbleEl.style.top = Math.round(clamp(y, margin, Math.max(margin, vh - bh - margin))) + 'px';
+  }
+
+  function showThinking() {
+    clearTimeout(chat.hideTimer);
+    bubbleTextEl.textContent = '諗緊';
+    bubbleEl.classList.add('show', 'thinking');
+    requestAnimationFrame(positionBubble);
+  }
+
+  function setBubble(text) {
+    bubbleEl.classList.remove('thinking');
+    bubbleTextEl.textContent = text;
+    bubbleEl.classList.add('show');
+    positionBubble();
+  }
+
+  function hideBubble() {
+    bubbleEl.classList.remove('show', 'thinking');
+    bubbleTextEl.textContent = '';
+  }
+
+  function replyExpression(text) {
+    if (/害羞|怕醜|臉紅|曖昧|討厭|鍾意你|喜歡你/.test(text)) return 'f04';
+    if (/開心|高興|哈哈|笑|喜歡|鍾意|好呀|太好|勁|讚|😊|😄|❤/.test(text)) return 'f04';
+    if (/唔好意思|對唔住|可惜|傷心|難過|唔開心|sad/i.test(text)) return 'f02';
+    if (/諗|問題|點解|為什麼|因為|或者|可能|分析|why|how/i.test(text)) return 'f03';
+    return 'f01';
+  }
+
+  async function sendChat() {
+    const text = chatInput.value.trim();
+    if (chat.busy) return;
+    if (!ai.ready) {
+      toast(ai.loading ? 'AI 模型載入緊，等等先…' : 'AI 模型未準備好');
+      return;
+    }
+    if (!text) {
+      chatInput.focus();
+      return;
+    }
+
+    chatInput.value = '';
+    chat.busy = true;
+    chatSend.disabled = true;
+    chatInput.disabled = true;
+    showThinking();
+    playExpression('f03');
+    playMotion('flick_head');
+
+    const messages = [{ role: 'system', content: SYSTEM_PROMPT }]
+      .concat(chat.history.slice(-6))
+      .concat([{ role: 'user', content: text }]);
+
+    let answer = '';
+    try {
+      const stream = await ai.engine.chat.completions.create({
+        messages: messages,
+        stream: true,
+        temperature: 0.75,
+        top_p: 0.95,
+        max_tokens: 220
+      });
+
+      for await (const chunk of stream) {
+        const choice = chunk && chunk.choices && chunk.choices[0];
+        const delta = (choice && choice.delta && choice.delta.content) || '';
+        if (delta) {
+          answer += delta;
+          setBubble(answer);
+        }
+      }
+
+      answer = answer.trim();
+      if (!answer) answer = '嗯…我啱啱發呆，冇聽清楚，可以再講一次嗎？';
+      setBubble(answer);
+
+      chat.history.push({ role: 'user', content: text }, { role: 'assistant', content: answer });
+      if (chat.history.length > 6) chat.history = chat.history.slice(-6);
+
+      const expr = replyExpression(answer);
+      playExpression(expr);
+      playMotion(expr === 'f04' ? 'tap_body' : 'idle');
+
+      clearTimeout(chat.idleTimer);
+      chat.idleTimer = setTimeout(function () {
+        if (!chat.busy) playExpression('f01');
+      }, 8000);
+      clearTimeout(chat.hideTimer);
+      chat.hideTimer = setTimeout(function () {
+        if (!chat.busy) hideBubble();
+      }, 30000);
+    } catch (err) {
+      console.warn('[shizuku] chat failed:', err);
+      bubbleEl.classList.remove('thinking');
+      setBubble('哎呀，我啱啱分心咗…再試一次好嗎？');
+      playExpression('f02');
+    } finally {
+      chat.busy = false;
+      setChatEnabled(true);
+      try { chatInput.focus({ preventScroll: true }); } catch (err) { /* ignore */ }
+    }
+  }
+
+  function bindChat() {
+    chatSend.addEventListener('click', sendChat);
+    chatInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' && !e.isComposing) {
+        e.preventDefault();
+        sendChat();
+      }
+    });
   }
 
   function showLoading() {
@@ -429,6 +767,7 @@
 
     model.x = base.x + offset.x;
     model.y = base.y + offset.y;
+    if (bubbleEl.classList.contains('show')) positionBubble();
   }
 
   /* ---------------- interaction ---------------- */
@@ -512,6 +851,7 @@
         model.y = clamp(e.clientY - drag.oy, H * 0.15, H + 40);
         offset.x = model.x - base.x;
         offset.y = model.y - base.y;
+        if (bubbleEl.classList.contains('show')) positionBubble();
       }
       focusAt(e.clientX, e.clientY);
     });
@@ -534,8 +874,19 @@
 
     window.addEventListener('resize', () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(layout, 120);
+      resizeTimer = setTimeout(function () {
+        layout();
+        if (bubbleEl.classList.contains('show')) positionBubble();
+      }, 120);
     });
+
+    // 角色可能被拖動或者跟隨滑鼠，對話泡要貼住佢附近
+    if (app && app.ticker) {
+      app.ticker.add(function () {
+        bubbleFrame++;
+        if (bubbleFrame % 6 === 0 && bubbleEl.classList.contains('show')) positionBubble();
+      });
+    }
   }
 
   /* ---------------- buttons ---------------- */
@@ -629,6 +980,7 @@
         get ready() { return ready; },
         get content() { return content; }
       };
+      setTimeout(initAI, 400);
     } catch (err) {
       console.error('[shizuku] load failed:', err);
       const detail = (err && (err.message || err.toString())) || '';
@@ -649,6 +1001,19 @@
   }
 
   bindButtons();
+  bindChat();
+  window.__shizukuChat = {
+    send: sendChat,
+    get ready() { return ai.ready; },
+    get loading() { return ai.loading; },
+    get busy() { return chat.busy; },
+    get unsupported() { return ai.unsupported; },
+    get history() { return chat.history.slice(); },
+    get status() { return aiStatusTextEl.textContent; },
+    get bubble() { return bubbleTextEl.textContent; },
+    get bubbleVisible() { return bubbleEl.classList.contains('show'); },
+    get thinking() { return bubbleEl.classList.contains('thinking'); }
+  };
   load();
 })();
 </script>
